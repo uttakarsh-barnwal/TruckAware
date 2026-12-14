@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
+import json
 import math
 import uuid
 from datetime import UTC, datetime
 from typing import Any
 
 from django.core.cache import cache
+from django.http import HttpResponse
+from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from trips.serializers import GeocodeQuerySerializer, PlanTripSerializer
+from trips.services.corridor import build_corridor_payload
 from trips.services.geocoding import geocode_places
 from trips.services.recommendation import recommend_routes
 from trips.services.risk import average_risk, classify_checkpoint, miles_by_level
@@ -186,3 +190,21 @@ def plan_trip(request: Request) -> Response:
     )
 
     return Response(response_payload)
+
+
+@api_view(["GET"])
+def corridor(request: Request, plan_id: str) -> HttpResponse | Response:
+    """Return compact 0-48h corridor weather risk grid for a cached trip plan."""
+    cached = cache.get(f"plan:{plan_id}")
+    if cached is None:
+        return Response(
+            {"detail": "Trip plan not found or expired."},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    inputs = cached["inputs"]
+    departure_time = datetime.fromisoformat(inputs["departure_time"])
+    load_weight_lb = int(inputs["load_weight_lb"])
+    payload = build_corridor_payload(cached["raw_routes"], departure_time, load_weight_lb)
+    compact_json = json.dumps(payload, separators=(",", ":"))
+    return HttpResponse(compact_json, content_type="application/json")
