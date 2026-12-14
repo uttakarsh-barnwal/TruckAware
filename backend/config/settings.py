@@ -84,6 +84,11 @@ CORS_ALLOWED_ORIGINS = _env_list(
     default=["http://localhost:5173", "http://127.0.0.1:5173"],
 )
 MAPBOX_TOKEN = os.environ.get("MAPBOX_TOKEN", "")
+USE_MOCKS = _env_bool("USE_MOCKS", default=False)
+
+REST_FRAMEWORK = {
+    "EXCEPTION_HANDLER": "trips.exceptions.custom_exception_handler",
+}
 
 INSTALLED_APPS = [
     "django.contrib.admin",

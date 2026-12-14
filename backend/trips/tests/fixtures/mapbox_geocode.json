@@ -1,0 +1,283 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "dXJuOm1ieHBsYzpIa2pvN0E",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.632362,
+          41.881953
+        ]
+      },
+      "properties": {
+        "mapbox_id": "dXJuOm1ieHBsYzpIa2pvN0E",
+        "feature_type": "place",
+        "full_address": "Chicago, Illinois, United States",
+        "name": "Chicago",
+        "name_preferred": "Chicago",
+        "coordinates": {
+          "longitude": -87.632362,
+          "latitude": 41.881953
+        },
+        "place_formatted": "Illinois, United States",
+        "bbox": [
+          -87.940377,
+          41.624491,
+          -87.49696,
+          42.034883
+        ],
+        "context": {
+          "district": {
+            "mapbox_id": "dXJuOm1ieHBsYzpUc2Jz",
+            "name": "Cook County",
+            "wikidata_id": "Q108418"
+          },
+          "region": {
+            "mapbox_id": "dXJuOm1ieHBsYzpST3c",
+            "name": "Illinois",
+            "wikidata_id": "Q1204",
+            "region_code": "IL",
+            "region_code_full": "US-IL"
+          },
+          "country": {
+            "mapbox_id": "dXJuOm1ieHBsYzpJdXc",
+            "name": "United States",
+            "wikidata_id": "Q30",
+            "country_code": "US",
+            "country_code_alpha_3": "USA"
+          },
+          "place": {
+            "mapbox_id": "dXJuOm1ieHBsYzpIa2pvN0E",
+            "name": "Chicago",
+            "wikidata_id": "Q1297"
+          }
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "dXJuOm1ieHBsYzpDa1Rz",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.65,
+          41.899722
+        ]
+      },
+      "properties": {
+        "mapbox_id": "dXJuOm1ieHBsYzpDa1Rz",
+        "feature_type": "region",
+        "full_address": "Chicago metropolitan area, United States",
+        "name": "Chicago metropolitan area",
+        "name_preferred": "Chicago metropolitan area",
+        "coordinates": {
+          "longitude": -87.65,
+          "latitude": 41.899722
+        },
+        "place_formatted": "United States",
+        "bbox": [
+          -88.8,
+          41.3,
+          -87.3,
+          42.6
+        ],
+        "context": {
+          "country": {
+            "mapbox_id": "dXJuOm1ieHBsYzpJdXc",
+            "name": "United States",
+            "wikidata_id": "Q30",
+            "country_code": "US",
+            "country_code_alpha_3": "USA"
+          },
+          "region": {
+            "mapbox_id": "dXJuOm1ieHBsYzpDa1Rz",
+            "name": "Chicago metropolitan area",
+            "wikidata_id": "Q1754965"
+          }
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "dXJuOm1ieHBsYzpBNG1JN0E",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.640565,
+          41.502469
+        ]
+      },
+      "properties": {
+        "mapbox_id": "dXJuOm1ieHBsYzpBNG1JN0E",
+        "feature_type": "place",
+        "full_address": "Chicago Heights, Illinois, United States",
+        "name": "Chicago Heights",
+        "name_preferred": "Chicago Heights",
+        "coordinates": {
+          "longitude": -87.640565,
+          "latitude": 41.502469
+        },
+        "place_formatted": "Illinois, United States",
+        "bbox": [
+          -87.674422,
+          41.48421,
+          -87.587276,
+          41.538778
+        ],
+        "context": {
+          "district": {
+            "mapbox_id": "dXJuOm1ieHBsYzpUc2Jz",
+            "name": "Cook County",
+            "wikidata_id": "Q108418"
+          },
+          "region": {
+            "mapbox_id": "dXJuOm1ieHBsYzpST3c",
+            "name": "Illinois",
+            "wikidata_id": "Q1204",
+            "region_code": "IL",
+            "region_code_full": "US-IL"
+          },
+          "country": {
+            "mapbox_id": "dXJuOm1ieHBsYzpJdXc",
+            "name": "United States",
+            "wikidata_id": "Q30",
+            "country_code": "US",
+            "country_code_alpha_3": "USA"
+          },
+          "place": {
+            "mapbox_id": "dXJuOm1ieHBsYzpBNG1JN0E",
+            "name": "Chicago Heights",
+            "wikidata_id": "Q578277"
+          }
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "dXJuOm1ieHBsYzpCc0FzN0E",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.70314,
+          41.778976
+        ]
+      },
+      "properties": {
+        "mapbox_id": "dXJuOm1ieHBsYzpCc0FzN0E",
+        "feature_type": "neighborhood",
+        "full_address": "Chicago Lawn, Chicago, Illinois, United States",
+        "name": "Chicago Lawn",
+        "name_preferred": "Chicago Lawn",
+        "coordinates": {
+          "longitude": -87.70314,
+          "latitude": 41.778976
+        },
+        "place_formatted": "Chicago, Illinois, United States",
+        "bbox": [
+          -87.722961,
+          41.75716,
+          -87.67643,
+          41.786598
+        ],
+        "context": {
+          "postcode": {
+            "mapbox_id": "dXJuOm1ieHBsYzpER2pPN0E",
+            "name": "60629"
+          },
+          "locality": {
+            "mapbox_id": "dXJuOm1ieHBsYzpMT3BLN0E",
+            "name": "South Side",
+            "wikidata_id": "Q3492277"
+          },
+          "place": {
+            "mapbox_id": "dXJuOm1ieHBsYzpIa2pvN0E",
+            "name": "Chicago",
+            "wikidata_id": "Q1297"
+          },
+          "district": {
+            "mapbox_id": "dXJuOm1ieHBsYzpUc2Jz",
+            "name": "Cook County",
+            "wikidata_id": "Q108418"
+          },
+          "region": {
+            "mapbox_id": "dXJuOm1ieHBsYzpST3c",
+            "name": "Illinois",
+            "wikidata_id": "Q1204",
+            "region_code": "IL",
+            "region_code_full": "US-IL"
+          },
+          "country": {
+            "mapbox_id": "dXJuOm1ieHBsYzpJdXc",
+            "name": "United States",
+            "wikidata_id": "Q30",
+            "country_code": "US",
+            "country_code_alpha_3": "USA"
+          },
+          "neighborhood": {
+            "mapbox_id": "dXJuOm1ieHBsYzpCc0FzN0E",
+            "name": "Chicago Lawn",
+            "wikidata_id": "Q2963317"
+          }
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "dXJuOm1ieHBsYzpBNG1vN0E",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.77926,
+          41.701492
+        ]
+      },
+      "properties": {
+        "mapbox_id": "dXJuOm1ieHBsYzpBNG1vN0E",
+        "feature_type": "place",
+        "full_address": "Chicago Ridge, Illinois, United States",
+        "name": "Chicago Ridge",
+        "name_preferred": "Chicago Ridge",
+        "coordinates": {
+          "longitude": -87.77926,
+          "latitude": 41.701492
+        },
+        "place_formatted": "Illinois, United States",
+        "bbox": [
+          -87.798515,
+          41.690346,
+          -87.759214,
+          41.720599
+        ],
+        "context": {
+          "district": {
+            "mapbox_id": "dXJuOm1ieHBsYzpUc2Jz",
+            "name": "Cook County",
+            "wikidata_id": "Q108418"
+          },
+          "region": {
+            "mapbox_id": "dXJuOm1ieHBsYzpST3c",
+            "name": "Illinois",
+            "wikidata_id": "Q1204",
+            "region_code": "IL",
+            "region_code_full": "US-IL"
+          },
+          "country": {
+            "mapbox_id": "dXJuOm1ieHBsYzpJdXc",
+            "name": "United States",
+            "wikidata_id": "Q30",
+            "country_code": "US",
+            "country_code_alpha_3": "USA"
+          },
+          "place": {
+            "mapbox_id": "dXJuOm1ieHBsYzpBNG1vN0E",
+            "name": "Chicago Ridge",
+            "wikidata_id": "Q1827599"
+          }
+        }
+      }
+    }
+  ],
+  "attribution": "NOTICE: \u00a9 2026 Mapbox and its suppliers. All rights reserved. Use of this data is subject to the Mapbox Terms of Service (https://www.mapbox.com/about/maps/). This response and the information it contains may not be retained."
+}

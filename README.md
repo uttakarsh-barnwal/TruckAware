@@ -45,3 +45,9 @@ The frontend will be available at `http://localhost:5173`.
 cd frontend
 npm run build
 ```
+
+## Weather Data Notes
+
+- Hourly weather forecasts come from [Open-Meteo](https://open-meteo.com/) (`/v1/forecast`) in UTC using `wind_speed_unit=mph` and `precipitation_unit=inch`.
+- **Snowfall:** Open-Meteo reports `snowfall` as snow depth accumulated per hour (inches/hr), which is used directly for hourly snow risk classification.
+

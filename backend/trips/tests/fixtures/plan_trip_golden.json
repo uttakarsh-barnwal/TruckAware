@@ -1,0 +1,30 @@
+{
+  "top_level_keys": ["plan_id", "recommendation", "routes", "warnings"],
+  "recommendation_keys": ["explanation", "route_id"],
+  "route_keys": [
+    "arrival_time",
+    "checkpoints",
+    "distance_miles",
+    "duration_minutes",
+    "geometry",
+    "id",
+    "is_recommended",
+    "label",
+    "rank",
+    "summary"
+  ],
+  "summary_keys": ["avg_risk", "blocked", "max_risk", "miles_by_level"],
+  "miles_by_level_keys": ["high", "low", "moderate", "no_travel", "severe"],
+  "checkpoint_keys": [
+    "distance_miles",
+    "eta",
+    "index",
+    "lat",
+    "lon",
+    "reasons",
+    "risk_level",
+    "risk_score",
+    "weather"
+  ],
+  "weather_keys": ["forecast_hour_utc", "rain_in_hr", "snow_in_hr", "wind_mph"]
+}
