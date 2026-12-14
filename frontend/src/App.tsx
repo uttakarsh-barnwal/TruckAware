@@ -1,15 +1,18 @@
-import { useCallback, useState } from 'react'
-import { useHealth, usePlanTrip } from './api/hooks'
+import { useCallback, useRef, useState } from 'react'
+import { useCorridor, useHealth, usePlanTrip } from './api/hooks'
 import type { PlanTripRequest } from './api/types'
+import { CorridorControls } from './components/CorridorControls'
 import { ResultsPanel } from './components/ResultsPanel'
 import { TripForm } from './components/TripForm'
-import { TripMap } from './components/TripMap'
+import { TripMap, type TripMapHandle } from './components/TripMap'
 
 export function App() {
   const healthQuery = useHealth()
   const planTripMutation = usePlanTrip()
   const planData = planTripMutation.data ?? null
+  const corridorQuery = useCorridor(planData?.plan_id ?? null)
 
+  const mapRef = useRef<TripMapHandle | null>(null)
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null)
   const [hoveredRouteId, setHoveredRouteId] = useState<string | null>(null)
 
@@ -28,6 +31,18 @@ export function App() {
   const handleSelectRoute = useCallback((routeId: string) => {
     setSelectedRouteId(routeId)
   }, [])
+
+  const handleHourChange = useCallback((hour: number) => {
+    mapRef.current?.setHeatmapHour(hour)
+  }, [])
+
+  const handleToggleVisible = useCallback((visible: boolean) => {
+    mapRef.current?.setHeatmapVisible(visible)
+  }, [])
+
+  const handleRetryCorridor = useCallback(() => {
+    void corridorQuery.refetch()
+  }, [corridorQuery])
 
   const isAbortedError =
     planTripMutation.isError &&
@@ -92,12 +107,28 @@ export function App() {
 
       <main className="relative min-h-[420px] flex-1 bg-slate-950 lg:h-screen">
         <TripMap
+          ref={mapRef}
           planId={planData?.plan_id ?? null}
           routes={planData?.routes ?? []}
+          corridor={corridorQuery.data ?? null}
           selectedRouteId={effectiveSelectedId || null}
           hoveredRouteId={hoveredRouteId}
           onSelectRoute={handleSelectRoute}
         />
+
+        {planData && (
+          <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 mx-auto max-w-2xl">
+            <CorridorControls
+              key={planData.plan_id}
+              corridor={corridorQuery.data ?? null}
+              isLoading={corridorQuery.isLoading || corridorQuery.isFetching}
+              isError={corridorQuery.isError}
+              onRetry={handleRetryCorridor}
+              onHourChange={handleHourChange}
+              onToggleVisible={handleToggleVisible}
+            />
+          </div>
+        )}
       </main>
     </div>
   )
