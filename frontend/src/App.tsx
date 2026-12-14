@@ -1,21 +1,41 @@
-import { useCorridor, useHealth, usePlanTrip } from './api/hooks'
+import { useCallback, useState } from 'react'
+import { useHealth, usePlanTrip } from './api/hooks'
 import type { PlanTripRequest } from './api/types'
+import { ResultsPanel } from './components/ResultsPanel'
 import { TripForm } from './components/TripForm'
+import { TripMap } from './components/TripMap'
 
 export function App() {
   const healthQuery = useHealth()
   const planTripMutation = usePlanTrip()
   const planData = planTripMutation.data ?? null
-  const corridorQuery = useCorridor(planData?.plan_id ?? null)
 
-  function handlePlanSubmit(payload: PlanTripRequest) {
-    planTripMutation.mutate(payload)
-  }
+  const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null)
+  const [hoveredRouteId, setHoveredRouteId] = useState<string | null>(null)
+
+  const handlePlanSubmit = useCallback(
+    (payload: PlanTripRequest) => {
+      planTripMutation.mutate(payload, {
+        onSuccess: (result) => {
+          setSelectedRouteId(result.recommendation.route_id)
+          setHoveredRouteId(null)
+        },
+      })
+    },
+    [planTripMutation],
+  )
+
+  const handleSelectRoute = useCallback((routeId: string) => {
+    setSelectedRouteId(routeId)
+  }, [])
 
   const isAbortedError =
     planTripMutation.isError &&
     planTripMutation.error instanceof DOMException &&
     planTripMutation.error.name === 'AbortError'
+
+  const effectiveSelectedId =
+    selectedRouteId ?? planData?.recommendation.route_id ?? planData?.routes[0]?.id ?? ''
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100 lg:h-screen lg:flex-row lg:overflow-hidden">
@@ -59,34 +79,25 @@ export function App() {
           )}
 
           {planData && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-300">
-                  Plan Response (JSON)
-                </h2>
-                <span className="text-xs text-slate-400">
-                  {corridorQuery.isFetching
-                    ? 'Loading corridor...'
-                    : corridorQuery.data
-                      ? `Corridor: ${corridorQuery.data.points.length} cells`
-                      : null}
-                </span>
-              </div>
-              <pre className="max-h-72 overflow-auto rounded-lg border border-slate-800 bg-slate-950 p-3 text-[11px] leading-relaxed text-emerald-300">
-                {JSON.stringify(planData, null, 2)}
-              </pre>
-            </div>
+            <ResultsPanel
+              key={planData.plan_id}
+              plan={planData}
+              selectedRouteId={effectiveSelectedId}
+              onSelectRoute={handleSelectRoute}
+              onHoverRoute={setHoveredRouteId}
+            />
           )}
         </section>
       </aside>
 
-      <main className="flex min-h-[420px] flex-1 items-center justify-center bg-slate-950 p-6">
-        <div className="rounded-xl border border-dashed border-slate-800 bg-slate-900/40 px-6 py-5 text-center">
-          <p className="text-sm font-medium text-slate-300">Map View</p>
-          <p className="mt-1 text-xs text-slate-500">
-            Mapbox route lines, checkpoints, and 0–48h corridor heatmap will render here.
-          </p>
-        </div>
+      <main className="relative min-h-[420px] flex-1 bg-slate-950 lg:h-screen">
+        <TripMap
+          planId={planData?.plan_id ?? null}
+          routes={planData?.routes ?? []}
+          selectedRouteId={effectiveSelectedId || null}
+          hoveredRouteId={hoveredRouteId}
+          onSelectRoute={handleSelectRoute}
+        />
       </main>
     </div>
   )
