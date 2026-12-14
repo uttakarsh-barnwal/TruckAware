@@ -13,6 +13,8 @@ export function useHealth() {
   return useQuery<HealthResponse>({
     queryKey: ['health'],
     queryFn: ({ signal }) => fetchHealth(signal),
+    retry: 4,
+    retryDelay: 2000,
   })
 }
 

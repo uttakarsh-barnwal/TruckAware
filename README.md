@@ -1,13 +1,24 @@
 # TruckAware
 
-Weather-aware truck routing web application (Django + React).
+Weather-aware truck routing web application (Django REST Framework + React + Mapbox GL + Open-Meteo).
 
-## Prerequisites
+**Live URL:** _Not yet deployed (deploy `backend/` via `render.yaml` and `frontend/` via `frontend/vercel.json`)_
 
-- Python 3.12+ and [uv](https://docs.astral.sh/uv/)
-- Node.js 20+ and npm
+## Architecture
 
-## Backend Setup
+```mermaid
+flowchart LR
+  UI["React + Mapbox GL (Vite)"] -->|"GET /api/geocode/"| API["Django + DRF (Gunicorn)"]
+  UI -->|"POST /api/plan-trip/"| API
+  UI -->|"GET /api/plans/<id>/corridor/"| API
+  API -->|"Geocoding v6 & Directions"| Mapbox["Mapbox APIs"]
+  API -->|"Batched Hourly Forecast"| OpenMeteo["Open-Meteo API"]
+  API <-->|"24h geocode, 30m weather & plan"| Cache["Django DatabaseCache"]
+```
+
+## Setup & Run
+
+### Backend (`backend/`)
 
 ```bash
 cd backend
@@ -18,17 +29,9 @@ uv run python manage.py createcachetable
 uv run python manage.py runserver
 ```
 
-The API will be available at `http://localhost:8000/api/health/`.
+Checks: `uv run ruff check` and `uv run pytest`.
 
-### Backend Checks
-
-```bash
-cd backend
-uv run pytest
-uv run ruff check
-```
-
-## Frontend Setup
+### Frontend (`frontend/`)
 
 ```bash
 cd frontend
@@ -37,17 +40,57 @@ npm install
 npm run dev
 ```
 
-The frontend will be available at `http://localhost:5173`.
+Checks: `npx tsc --noEmit`, `npm run lint`, and `npm run build`.
 
-### Frontend Build
+## Risk Rules
 
-```bash
-cd frontend
-npm run build
-```
+Boundary convention: **lower bound inclusive, upper bound exclusive**, except `no_travel` precipitation (`> 1.00` in/hr rain, `> 3.0` in/hr snow; exact `1.00` and `3.0` are `severe`).
 
-## Weather Data Notes
+| Condition | `low` (0) | `moderate` (1) | `high` (2) | `severe` (3) | `no_travel` (4) |
+|---|---|---|---|---|---|
+| Wind (mph) | `< 25` | `25–34.9` | `35–44.9` | `45–54.9` | `≥ 55` |
+| Rain + Showers (in/hr) | `< 0.10` | `0.10–0.24` | `0.25–0.49` | `0.50–1.00` | `> 1.00` |
+| Snowfall (in/hr) | `< 0.5` | `0.5–0.99` | `1.0–1.99` | `2.0–3.0` | `> 3.0` |
 
-- Hourly weather forecasts come from [Open-Meteo](https://open-meteo.com/) (`/v1/forecast`) in UTC using `wind_speed_unit=mph` and `precipitation_unit=inch`.
-- **Snowfall:** Open-Meteo reports `snowfall` as snow depth accumulated per hour (inches/hr), which is used directly for hourly snow risk classification.
+**Load escalation rules** (only ever escalate, never reduce):
+- Wind `≥ 55 mph` → `no_travel` for any load.
+- Wind `45–54.9 mph` and `load_weight_lb > 30,000` → `no_travel`.
+- Wind `35–44.9 mph` and `load_weight_lb > 40,000` → at least `severe`.
 
+## Recommendation Order
+
+Routes are ranked lexicographically (lower is better) after rounding miles to whole miles, `avg_risk` to 2 decimals, and duration to whole minutes:
+
+1. `no_travel` miles (routes with any `no_travel` miles are marked `blocked: true` and rank strictly worse than `severe`-only routes)
+2. `severe` miles
+3. `high` miles
+4. `avg_risk` (distance-weighted mean score)
+5. `duration_minutes`
+
+## 0–48h Corridor Heatmap
+
+- Densifies each route at `10 mi` spacing with `±15 mi` perpendicular offsets, snaps to `0.1°` cells, and increases spacing if needed to cap at `150` unique cells.
+- Classifies hourly risk for offsets `0..48` (`49` hours) and encodes flat properties `r0..r48` in a compact, gzipped GeoJSON payload.
+- The `0–48h` slider updates `corridor-heatmap` and `corridor-circles` via `requestAnimationFrame`-throttled `map.setPaintProperty` calls without `setData` or React re-renders.
+
+## Limitations
+
+- **No truck-specific road restrictions:** Mapbox `driving` profile does not enforce bridge height, weight, or hazmat restrictions.
+- **Snowfall unit:** Open-Meteo `snowfall` is snow depth accumulated per hour (inches/hr), not liquid water equivalent.
+- **Free-flow ETAs:** Checkpoint ETAs use Mapbox route durations without live traffic incidents or Hours of Service rest breaks.
+- **Forecast horizon:** Open-Meteo forecasts extend up to **16 days**; ETAs beyond the available series are clamped to the last forecast hour with a warning.
+
+## Environment Variables
+
+| App | Variable | Purpose |
+|---|---|---|
+| Backend | `SECRET_KEY` | Django cryptographic secret key |
+| Backend | `DEBUG` | Enable debug mode (`True`/`False`) |
+| Backend | `ALLOWED_HOSTS` | Comma-separated allowed hostnames |
+| Backend | `CORS_ALLOWED_ORIGINS` | Comma-separated frontend origins |
+| Backend | `MAPBOX_TOKEN` | Mapbox token for Geocoding v6 & Directions |
+| Backend | `DATABASE_URL` | DB connection string (defaults to `sqlite:///db.sqlite3`) |
+| Backend | `USE_MOCKS` | Set `1` to serve saved fixtures offline |
+| Frontend | `VITE_API_BASE_URL` | Backend base URL (e.g. `http://localhost:8000`) |
+| Frontend | `VITE_MAPBOX_TOKEN` | Mapbox public token for GL map rendering |
+| Frontend | `VITE_MAPBOX_PUBLIC_TOKEN` | Optional alias for `VITE_MAPBOX_TOKEN` (Vercel/Netlify) |

@@ -61,11 +61,17 @@ export function App() {
             <p className="text-xs text-slate-400">Weather-aware truck routing</p>
           </div>
           <span className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-xs text-slate-300">
-            {healthQuery.isLoading && 'API...'}
+            {healthQuery.isLoading && 'Waking server...'}
             {healthQuery.isError && 'API offline'}
             {healthQuery.data?.status === 'ok' && 'API ok'}
           </span>
         </header>
+
+        {healthQuery.isLoading && (
+          <div className="border-b border-amber-500/30 bg-amber-950/30 px-5 py-2 text-xs text-amber-200">
+            Waking server — free-tier cold starts may take a few seconds.
+          </div>
+        )}
 
         <div className="p-5">
           <TripForm isSubmitting={planTripMutation.isPending} onSubmit={handlePlanSubmit} />

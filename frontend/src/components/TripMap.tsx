@@ -33,7 +33,8 @@ interface TripMapProps {
   onSelectRoute: (routeId: string) => void
 }
 
-const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN ?? ''
+const MAPBOX_TOKEN =
+  import.meta.env.VITE_MAPBOX_TOKEN || import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN || ''
 const DEFAULT_VIEW = {
   longitude: -98.5795,
   latitude: 39.8283,
