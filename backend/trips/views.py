@@ -171,12 +171,14 @@ def plan_trip(request: Request) -> Response:
     max_arrival = max(cps[-1].eta for cps in sampled_per_route)
     start_date, end_date = compute_date_range(departure_time, max_arrival)
 
+    source_out: list[str] = []
     forecasts = get_hourly_forecasts(
         all_points,
         start_date=start_date,
         end_date=end_date,
         grid_step=grid_step,
         warnings=warnings,
+        source_out=source_out,
     )
 
     built_routes: list[dict[str, Any]] = []
@@ -205,6 +207,7 @@ def plan_trip(request: Request) -> Response:
     plan_id = uuid.uuid4().hex[:12]
     response_payload = {
         "plan_id": plan_id,
+        "weather_source": source_out[0] if source_out else "open-meteo",
         "routes": rec.routes,
         "recommendation": {
             "route_id": rec.route_id,

@@ -166,7 +166,7 @@ def test_plan_trip_validation_errors(client: Client, overrides: dict[str, Any]) 
 @pytest.mark.django_db
 @respx.mock
 def test_plan_trip_persistent_429_returns_503(client: Client) -> None:
-    """Persistent Open-Meteo 429 returns HTTP 503 with weather_rate_limited payload."""
+    """Persistent Open-Meteo 429 + NWS failure returns HTTP 503 weather_rate_limited."""
     _mock_directions_three_routes()
     respx.get(OPEN_METEO_URL).mock(
         return_value=httpx.Response(
@@ -174,6 +174,9 @@ def test_plan_trip_persistent_429_returns_503(client: Client) -> None:
             headers={"Retry-After": "45"},
             json={"error": True, "reason": "Rate limit exceeded"},
         )
+    )
+    respx.get(url__startswith="https://api.weather.gov/points/").mock(
+        return_value=httpx.Response(503)
     )
 
     departure = (datetime.now(UTC) + timedelta(hours=1)).isoformat()

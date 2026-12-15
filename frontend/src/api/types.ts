@@ -75,8 +75,11 @@ export interface Recommendation {
   explanation: string
 }
 
+export type WeatherSource = 'open-meteo' | 'nws' | 'mixed'
+
 export interface PlanTripResponse {
   plan_id: string
+  weather_source?: WeatherSource
   routes: PlannedRoute[]
   recommendation: Recommendation
   warnings: string[]

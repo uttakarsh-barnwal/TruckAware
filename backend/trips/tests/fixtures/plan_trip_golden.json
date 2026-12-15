@@ -1,5 +1,5 @@
 {
-  "top_level_keys": ["plan_id", "recommendation", "routes", "warnings"],
+  "top_level_keys": ["plan_id", "recommendation", "routes", "warnings", "weather_source"],
   "recommendation_keys": ["explanation", "route_id"],
   "route_keys": [
     "arrival_time",

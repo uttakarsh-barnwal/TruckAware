@@ -26,8 +26,21 @@ export function ResultsPanel({
     .map((text, index) => ({ text, index }))
     .filter(({ index }) => !dismissedIndices.includes(index))
 
+  const weatherSourceLabel =
+    plan.weather_source === 'nws'
+      ? 'NWS'
+      : plan.weather_source === 'mixed'
+        ? 'Mixed'
+        : 'Open-Meteo'
+
   return (
     <div className="space-y-3">
+      <div className="flex items-center justify-between text-[11px] text-slate-400">
+        <span>{sortedRoutes.length} routes evaluated</span>
+        <span className="rounded border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-slate-300">
+          Weather: {weatherSourceLabel}
+        </span>
+      </div>
       {visibleWarnings.length > 0 && (
         <div className="space-y-2">
           {visibleWarnings.map(({ text, index }) => (
