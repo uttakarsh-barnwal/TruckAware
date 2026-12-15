@@ -16,6 +16,14 @@ class UpstreamError(Exception):
     """Raised when an upstream provider fails or returns an invalid response."""
 
 
+class WeatherRateLimitError(UpstreamError):
+    """Raised when Open-Meteo rate limits persist after retries."""
+
+    def __init__(self, message: str, *, retry_after_seconds: int = 60) -> None:
+        super().__init__(message)
+        self.retry_after_seconds = max(1, int(retry_after_seconds))
+
+
 def use_mocks() -> bool:
     """Return True if USE_MOCKS env var is enabled."""
     return os.environ.get("USE_MOCKS", "").strip().lower() in {"1", "true", "yes"}

@@ -9,14 +9,15 @@ from typing import Any
 
 from trips.services.risk import classify_checkpoint
 from trips.services.routing import RawRoute
-from trips.services.sampling import densify_points
-from trips.services.weather import get_hourly_forecasts, snap_cell, weather_at
+from trips.services.sampling import METERS_PER_MILE, densify_points
+from trips.services.weather import compute_date_range, get_hourly_forecasts, snap_cell, weather_at
 
 INITIAL_SPACING_MILES = 10.0
 CORRIDOR_OFFSET_MILES = 15.0
 MAX_CORRIDOR_CELLS = 150
 CORRIDOR_HOURS = 49
 MILES_PER_DEG_LAT = 69.0934
+LONG_ROUTE_THRESHOLD_MILES = 500.0
 
 
 def perpendicular_offsets(
@@ -45,7 +46,6 @@ def perpendicular_offsets(
         if length == 0.0:
             continue
 
-        # Perpendicular unit vector in (east_miles, north_miles): (-dy, dx) / length.
         perp_east = -dy_mi / length
         perp_north = dx_mi / length
 
@@ -61,8 +61,10 @@ def perpendicular_offsets(
 def _collect_cells_for_spacing(
     routes: Sequence[RawRoute],
     spacing_miles: float,
+    *,
+    grid_step: float = 0.1,
 ) -> list[tuple[float, float]]:
-    """Densify all routes at spacing_miles, add ±15 mi offsets, snap to 0.1°, and dedupe."""
+    """Densify all routes at spacing_miles, add ±15 mi offsets, snap to grid, and dedupe."""
     unique_cells: list[tuple[float, float]] = []
     seen: set[tuple[float, float]] = set()
 
@@ -70,7 +72,7 @@ def _collect_cells_for_spacing(
         dense = densify_points(route, spacing_miles=spacing_miles)
         with_offsets = perpendicular_offsets(dense, offset_miles=CORRIDOR_OFFSET_MILES)
         for lat, lon in with_offsets:
-            cell = snap_cell(lat, lon)
+            cell = snap_cell(lat, lon, grid_step=grid_step)
             if cell not in seen:
                 seen.add(cell)
                 unique_cells.append(cell)
@@ -83,16 +85,17 @@ def build_corridor_cells(
     *,
     initial_spacing_miles: float = INITIAL_SPACING_MILES,
     max_cells: int = MAX_CORRIDOR_CELLS,
+    grid_step: float = 0.1,
 ) -> list[tuple[float, float]]:
     """Build capped corridor grid cells (<= max_cells) by increasing spacing as needed."""
     spacing = float(initial_spacing_miles)
-    cells = _collect_cells_for_spacing(routes, spacing)
+    cells = _collect_cells_for_spacing(routes, spacing, grid_step=grid_step)
 
     for _ in range(25):
         if len(cells) <= max_cells:
             break
         spacing *= 1.5
-        cells = _collect_cells_for_spacing(routes, spacing)
+        cells = _collect_cells_for_spacing(routes, spacing, grid_step=grid_step)
 
     return cells[:max_cells]
 
@@ -101,6 +104,10 @@ def build_corridor_payload(
     routes: Sequence[RawRoute],
     departure_time: datetime,
     load_weight_lb: int,
+    *,
+    grid_step: float | None = None,
+    start_date: str | None = None,
+    end_date: str | None = None,
 ) -> dict[str, Any]:
     """Build the 0-48h corridor heatmap payload for a cached trip plan."""
     departure_utc = (
@@ -109,13 +116,22 @@ def build_corridor_payload(
         else departure_time.astimezone(UTC)
     )
 
-    cells = build_corridor_cells(routes)
+    if grid_step is None:
+        max_miles = max((r.distance_m / METERS_PER_MILE for r in routes), default=0.0)
+        grid_step = 0.25 if max_miles > LONG_ROUTE_THRESHOLD_MILES else 0.1
 
-    now_utc = datetime.now(UTC)
-    end_utc = departure_utc + timedelta(hours=CORRIDOR_HOURS - 1)
-    forecast_days = max(1, min(16, math.ceil((end_utc - now_utc).total_seconds() / 86_400.0) + 1))
+    if start_date is None or end_date is None:
+        default_start, default_end = compute_date_range(departure_utc)
+        start_date = start_date or default_start
+        end_date = end_date or default_end
 
-    forecasts = get_hourly_forecasts(cells, forecast_days=forecast_days)
+    cells = build_corridor_cells(routes, grid_step=grid_step)
+    forecasts = get_hourly_forecasts(
+        cells,
+        start_date=start_date,
+        end_date=end_date,
+        grid_step=grid_step,
+    )
 
     points: list[dict[str, Any]] = []
     for cell_lat, cell_lon in cells:

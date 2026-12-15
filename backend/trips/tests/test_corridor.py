@@ -198,3 +198,54 @@ def test_plan_trip_then_corridor_integration(client: Client) -> None:
     corridor_data = json.loads(corridor_resp.content)
     assert corridor_data["hours"] == 49
     assert len(corridor_data["points"]) > 0
+
+
+@pytest.mark.django_db
+@respx.mock
+def test_corridor_reuses_plan_weather_cache_without_refetching_cells(client: Client) -> None:
+    """Corridor endpoint never refetches cells that plan-trip already cached."""
+    base = json.loads((FIXTURES_DIR / "mapbox_directions.json").read_text(encoding="utf-8"))
+    directions_url = f"{MAPBOX_DIRECTIONS_BASE}/-87.6298,41.8781;-86.1581,39.7684"
+    respx.get(directions_url).mock(
+        return_value=httpx.Response(200, json={"code": "Ok", "routes": [base["routes"][0]]})
+    )
+
+    weather_template = json.loads(
+        (FIXTURES_DIR / "open_meteo_forecast.json").read_text(encoding="utf-8")
+    )[0]
+
+    plan_cells: set[tuple[str, str]] = set()
+    corridor_cells: set[tuple[str, str]] = set()
+    phase = "plan"
+
+    def weather_handler(request: httpx.Request) -> httpx.Response:
+        lats = request.url.params["latitude"].split(",")
+        lons = request.url.params["longitude"].split(",")
+        target = plan_cells if phase == "plan" else corridor_cells
+        target.update(zip(lats, lons, strict=True))
+        return httpx.Response(200, json=[weather_template for _ in lats])
+
+    respx.get(OPEN_METEO_URL).mock(side_effect=weather_handler)
+
+    departure = (datetime.now(UTC) + timedelta(hours=1)).isoformat()
+    plan_resp = client.post(
+        "/api/plan-trip/",
+        data=json.dumps(
+            {
+                "origin": {"label": "Chicago, IL", "lat": 41.8781, "lon": -87.6298},
+                "destination": {"label": "Indianapolis, IN", "lat": 39.7684, "lon": -86.1581},
+                "departure_time": departure,
+                "load_weight_lb": 35000,
+                "sample_interval_miles": 25,
+            }
+        ),
+        content_type="application/json",
+    )
+    assert plan_resp.status_code == 200
+    assert len(plan_cells) > 0
+
+    phase = "corridor"
+    corridor_resp = client.get(f"/api/plans/{plan_resp.json()['plan_id']}/corridor/")
+    assert corridor_resp.status_code == 200
+    # None of the cells already fetched during plan-trip should be refetched for corridor.
+    assert plan_cells.isdisjoint(corridor_cells)

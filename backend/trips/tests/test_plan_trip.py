@@ -13,7 +13,9 @@ import respx
 from django.core.cache import cache
 from django.test import Client
 
-from trips.services.routing import MAPBOX_DIRECTIONS_BASE
+from trips.services import weather as weather_svc
+from trips.services.routing import MAPBOX_DIRECTIONS_BASE, RawRoute
+from trips.services.sampling import METERS_PER_MILE
 from trips.services.weather import OPEN_METEO_URL
 
 FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
@@ -27,6 +29,7 @@ def _reset_env_and_cache(monkeypatch: pytest.MonkeyPatch) -> None:
     cache.clear()
     monkeypatch.setenv("MAPBOX_TOKEN", "pk.test-token")
     monkeypatch.setenv("USE_MOCKS", "0")
+    monkeypatch.setattr(weather_svc, "_sleep", lambda _s: None)
 
 
 def _load_fixture(name: str) -> Any:
@@ -158,3 +161,85 @@ def test_plan_trip_validation_errors(client: Client, overrides: dict[str, Any]) 
         content_type="application/json",
     )
     assert resp.status_code == 400
+
+
+@pytest.mark.django_db
+@respx.mock
+def test_plan_trip_persistent_429_returns_503(client: Client) -> None:
+    """Persistent Open-Meteo 429 returns HTTP 503 with weather_rate_limited payload."""
+    _mock_directions_three_routes()
+    respx.get(OPEN_METEO_URL).mock(
+        return_value=httpx.Response(
+            429,
+            headers={"Retry-After": "45"},
+            json={"error": True, "reason": "Rate limit exceeded"},
+        )
+    )
+
+    departure = (datetime.now(UTC) + timedelta(hours=1)).isoformat()
+    resp = client.post(
+        "/api/plan-trip/",
+        data=json.dumps(
+            {
+                "origin": ORIGIN,
+                "destination": DEST,
+                "departure_time": departure,
+                "load_weight_lb": 40000,
+                "sample_interval_miles": 25,
+            }
+        ),
+        content_type="application/json",
+    )
+    assert resp.status_code == 503
+    assert resp.json() == {"error": "weather_rate_limited", "retry_after_seconds": 45}
+
+
+@pytest.mark.django_db
+@respx.mock
+def test_long_route_caps_checkpoints_at_60_and_snaps_to_025_grid(
+    client: Client,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Routes > 500 mi cap checkpoints at 60 with warning and snap to 0.25° grid."""
+    long_routes = [
+        RawRoute(
+            label="Route A",
+            coordinates=[(-122.0 + i * 0.4, 37.5) for i in range(60)],
+            distance_m=1200.0 * METERS_PER_MILE,
+            duration_s=18.0 * 3600.0,
+            segment_distances_m=[],
+            segment_durations_s=[],
+        )
+    ]
+    monkeypatch.setattr("trips.views.get_routes", lambda _o, _d: long_routes)
+
+    requested_lats: list[float] = []
+    template = _load_fixture("open_meteo_forecast.json")[0]
+
+    def weather_handler(request: httpx.Request) -> httpx.Response:
+        lats = [float(x) for x in request.url.params["latitude"].split(",")]
+        requested_lats.extend(lats)
+        return httpx.Response(200, json=[template for _ in lats])
+
+    respx.get(OPEN_METEO_URL).mock(side_effect=weather_handler)
+
+    departure = (datetime.now(UTC) + timedelta(hours=1)).isoformat()
+    resp = client.post(
+        "/api/plan-trip/",
+        data=json.dumps(
+            {
+                "origin": ORIGIN,
+                "destination": DEST,
+                "departure_time": departure,
+                "load_weight_lb": 40000,
+                "sample_interval_miles": 10,
+            }
+        ),
+        content_type="application/json",
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert len(body["routes"][0]["checkpoints"]) <= 60
+    assert any("60-checkpoint limit" in w for w in body["warnings"])
+    assert len(requested_lats) > 0
+    assert all((lat * 4).is_integer() for lat in requested_lats)

@@ -1,5 +1,6 @@
 """Django settings for TruckAware backend."""
 
+import logging
 import os
 from pathlib import Path
 from typing import Any
@@ -188,6 +189,9 @@ STORAGES = {
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 LOGGING = {
     "version": 1,
