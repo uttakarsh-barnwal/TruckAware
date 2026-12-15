@@ -16,4 +16,4 @@ RUN SECRET_KEY=build-only uv run python manage.py collectstatic --noinput
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "uv run python manage.py migrate --noinput && uv run python manage.py createcachetable && uv run gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 2 --threads 4"]
+CMD ["sh", "-c", "uv run python manage.py migrate --noinput && uv run gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 2 --threads 4 --timeout 60"]

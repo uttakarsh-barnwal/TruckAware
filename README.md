@@ -2,7 +2,7 @@
 
 Weather-aware truck routing web application (Django REST Framework + React + Mapbox GL + Open-Meteo).
 
-**Live URL:** _Not yet deployed (deploy `backend/` via `render.yaml` and `frontend/` via `frontend/vercel.json`)_
+**Live URL:** _Deploy via [render.yaml](render.yaml) (`truck-weather-web` + `truck-weather-api` + `truck-weather-cache`)_
 
 ## Architecture
 
@@ -13,7 +13,7 @@ flowchart LR
   UI -->|"GET /api/plans/<id>/corridor/"| API
   API -->|"Geocoding v6 & Directions"| Mapbox["Mapbox APIs"]
   API -->|"Batched Hourly Forecast"| OpenMeteo["Open-Meteo API"]
-  API <-->|"24h geocode, 30m weather & plan"| Cache["Django DatabaseCache"]
+  API <-->|"24h geocode, 30m weather & plan"| Cache["RedisCache (or LocMemCache locally)"]
 ```
 
 ## Setup & Run
@@ -37,7 +37,6 @@ cd backend
 cp .env.example .env
 uv sync
 uv run python manage.py migrate
-uv run python manage.py createcachetable
 uv run python manage.py runserver
 ```
 
@@ -92,17 +91,30 @@ Routes are ranked lexicographically (lower is better) after rounding miles to wh
 - **Free-flow ETAs:** Checkpoint ETAs use Mapbox route durations without live traffic incidents or Hours of Service rest breaks.
 - **Forecast horizon:** Open-Meteo forecasts extend up to **16 days**; ETAs beyond the available series are clamped to the last forecast hour with a warning.
 
+## Deploy to Render
+
+1. Push the repository to GitHub and create a **New Blueprint Instance** in Render pointing at [render.yaml](render.yaml).
+2. Render provisions three services:
+   - `truck-weather-cache` (Key Value, free plan, `allkeys-lru`, internal only)
+   - `truck-weather-api` (Python 3.12 web service running Gunicorn with `REDIS_URL` wired automatically)
+   - `truck-weather-web` (Static site serving `frontend/dist` with `/* -> /index.html` rewrite)
+3. Fill in the prompted `sync: false` environment variables:
+   - `truck-weather-api`: `MAPBOX_TOKEN`, `ALLOWED_HOSTS` (e.g. `truck-weather-api.onrender.com`), `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS` (e.g. `https://truck-weather-web.onrender.com`).
+   - `truck-weather-web`: `VITE_API_BASE_URL` (e.g. `https://truck-weather-api.onrender.com`) and `VITE_MAPBOX_PUBLIC_TOKEN`.
+
 ## Environment Variables
 
 | App | Variable | Purpose |
 |---|---|---|
 | Backend | `SECRET_KEY` | Django cryptographic secret key |
-| Backend | `DEBUG` | Enable debug mode (`True`/`False`) |
+| Backend | `DEBUG` | Enable debug mode (`True`/`False`, defaults to `False`) |
 | Backend | `ALLOWED_HOSTS` | Comma-separated allowed hostnames |
 | Backend | `CORS_ALLOWED_ORIGINS` | Comma-separated frontend origins |
+| Backend | `CSRF_TRUSTED_ORIGINS` | Comma-separated trusted HTTPS origins |
 | Backend | `MAPBOX_TOKEN` | Mapbox token for Geocoding v6 & Directions |
+| Backend | `REDIS_URL` | Redis connection URL (falls back to `LocMemCache` when unset) |
 | Backend | `DATABASE_URL` | DB connection string (defaults to `sqlite:///db.sqlite3`) |
 | Backend | `USE_MOCKS` | Set `1` to serve saved fixtures offline |
-| Frontend | `VITE_API_BASE_URL` | Backend base URL (e.g. `http://localhost:8000`) |
-| Frontend | `VITE_MAPBOX_TOKEN` | Mapbox public token for GL map rendering |
-| Frontend | `VITE_MAPBOX_PUBLIC_TOKEN` | Optional alias for `VITE_MAPBOX_TOKEN` (Vercel/Netlify) |
+| Frontend | `VITE_API_BASE_URL` | Backend base URL (e.g. `https://truck-weather-api.onrender.com`) |
+| Frontend | `VITE_MAPBOX_PUBLIC_TOKEN` | Mapbox public token for GL map rendering |
+| Frontend | `VITE_MAPBOX_TOKEN` | Local dev alias for `VITE_MAPBOX_PUBLIC_TOKEN` |

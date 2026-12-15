@@ -77,13 +77,19 @@ SECRET_KEY = os.environ.get(
     "SECRET_KEY",
     "django-insecure-truckaware-dev-only-change-in-production",
 )
-DEBUG = _env_bool("DEBUG", default=True)
+DEBUG = _env_bool("DEBUG", default=False)
 ALLOWED_HOSTS = _env_list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 CORS_ALLOWED_ORIGINS = _env_list(
     "CORS_ALLOWED_ORIGINS",
     default=["http://localhost:5173", "http://127.0.0.1:5173"],
 )
+CSRF_TRUSTED_ORIGINS = _env_list(
+    "CSRF_TRUSTED_ORIGINS",
+    default=["http://localhost:5173", "http://127.0.0.1:5173"],
+)
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 MAPBOX_TOKEN = os.environ.get("MAPBOX_TOKEN", "")
+REDIS_URL = os.environ.get("REDIS_URL", "").strip()
 USE_MOCKS = _env_bool("USE_MOCKS", default=False)
 
 REST_FRAMEWORK = {
@@ -138,12 +144,20 @@ DATABASES = {
     "default": _parse_database_url(os.environ.get("DATABASE_URL", ""), BASE_DIR),
 }
 
-CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
-        "LOCATION": "truckaware_cache",
+if REDIS_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": REDIS_URL,
+        }
     }
-}
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "truckaware-local-dev",
+        }
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -174,3 +188,13 @@ STORAGES = {
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "INFO"},
+    "loggers": {
+        "django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False},
+    },
+}
