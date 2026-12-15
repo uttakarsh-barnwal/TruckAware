@@ -18,6 +18,18 @@ flowchart LR
 
 ## Setup & Run
 
+### Docker Compose (Recommended)
+
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+# Add your Mapbox tokens to backend/.env and frontend/.env
+docker compose --env-file frontend/.env up --build
+```
+
+- Frontend: `http://localhost:5173`
+- Backend health: `http://localhost:8000/api/health/`
+
 ### Backend (`backend/`)
 
 ```bash
